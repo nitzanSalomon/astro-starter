@@ -1,0 +1,17 @@
+---
+// The older question design. It is off for now: the empty list means no pages are made.
+import { getCollection, render } from 'astro:content';
+import QuestionLayout from '@layouts/QuestionLayout.astro';
+
+export async function getStaticPaths() {
+  const questions = await getCollection('questions', () => false);
+  return questions.map((question) => ({ params: { id: question.id }, props: { question } }));
+}
+
+const { question } = Astro.props;
+const { Content } = await render(question);
+---
+
+<QuestionLayout question={question}>
+  <Content />
+</QuestionLayout>

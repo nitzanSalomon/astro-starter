@@ -1,0 +1,17 @@
+---
+// One page per file in src/content/discussions/ (adam.md → /discussions/adam/).
+import { getCollection, render } from 'astro:content';
+import DiscussionLayout from '@layouts/DiscussionLayout.astro';
+
+export async function getStaticPaths() {
+  const discussions = await getCollection('discussions');
+  return discussions.map((discussion) => ({ params: { id: discussion.id }, props: { discussion } }));
+}
+
+const { discussion } = Astro.props;
+const { Content } = await render(discussion);
+---
+
+<DiscussionLayout discussion={discussion}>
+  <Content />
+</DiscussionLayout>

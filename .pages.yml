@@ -45,3 +45,245 @@ content:
       - { name: imageAlt, label: תיאור התמונה (alt), type: string, required: true }
       - { name: credit, label: קרדיט, type: string }
       - { name: body, label: תיאור, type: rich-text }
+
+  - name: questions
+    label: שאלות
+    type: collection
+    path: src/content/questions
+    view:
+      fields: [title]
+    fields:
+      - { name: title, label: כותרת, type: string, required: true }
+      - { name: question, label: השאלה (שורה בכל שדה), type: string, list: true, required: true }
+      - name: marks
+        label: סימנים סביב השאלה
+        type: object
+        list: true
+        fields:
+          - { name: kind, label: סוג, type: select, required: true, options: { values: [ref, pointer, full, lower, side] } }
+          - { name: label, label: טקסט, type: string }
+          - name: desktop
+            label: מיקום בדסקטופ
+            type: object
+            fields:
+              - { name: x, type: number }
+              - { name: y, type: number }
+          - name: mobile
+            label: מיקום במובייל
+            type: object
+            fields:
+              - { name: x, type: number }
+              - { name: y, type: number }
+          - name: answer
+            label: תשובה (רק לחץ)
+            type: object
+            fields:
+              - { name: text, label: טקסט, type: text }
+              - name: desktop
+                label: מיקום בדסקטופ
+                type: object
+                fields:
+                  - { name: x, type: number }
+                  - { name: y, type: number }
+      - name: items
+        label: פריטים
+        type: object
+        list: true
+        fields:
+          - { name: number, label: מספר, type: number, required: true }
+          - { name: title, label: כותרת, type: string, required: true }
+          - { name: details, label: פרטים, type: string, list: true }
+          - { name: text, label: פסקאות, type: text, list: true, required: true }
+      - { name: body, label: טקסט התערוכה, type: rich-text }
+
+  - name: discussions
+    label: דיונים
+    type: collection
+    path: src/content/discussions
+    view:
+      fields: [title]
+    fields:
+      - { name: title, label: השאלה הגדולה, type: string, required: true }
+      - { name: question, label: שאלות המשך, type: text }
+      - name: composition
+        label: מיקומים (מפיגמה)
+        type: object
+        fields:
+          - name: title
+            label: כותרת
+            type: object
+            fields:
+              - { name: x, type: number }
+              - { name: y, type: number }
+              - { name: width, type: number }
+          - name: question
+            label: שאלות המשך
+            type: object
+            fields:
+              - { name: x, type: number }
+              - { name: y, type: number }
+              - { name: width, type: number }
+          - name: text
+            label: טקסט
+            type: object
+            fields:
+              - { name: x, type: number }
+              - { name: y, type: number }
+              - { name: width, type: number }
+              - { name: align, type: select, options: { values: [left, center, right] } }
+      - name: responses
+        label: תגובות
+        type: object
+        list: true
+        fields:
+          - { name: text, label: "טקסט (**מודגש**)", type: text, required: true }
+          - { name: icon, label: אייקון, type: select, options: { values: [book, text] } }
+          - name: position
+            label: מיקום הטקסט
+            type: object
+            fields:
+              - { name: x, type: number, required: true }
+              - { name: y, type: number, required: true }
+              - { name: width, type: number, required: true }
+              - { name: iconTop, type: number }
+          - name: arrow
+            label: חץ
+            type: object
+            fields:
+              - { name: image, label: ציור, type: image }
+              - { name: x, type: number }
+              - { name: y, type: number }
+      - { name: body, label: טקסט התערוכה, type: rich-text }
+
+  - name: books
+    label: ספרים
+    type: collection
+    path: src/content/books
+    view:
+      fields: [title]
+    fields:
+      - { name: order, label: מספר הפריט, type: number, required: true }
+      - { name: title, label: שם הספר (שורה בכל שדה), type: string, list: true, required: true }
+      - name: cover
+        label: תמונה ראשית
+        type: object
+        fields:
+          - { name: image, label: תמונה, type: image, required: true }
+          - { name: alt, label: תיאור התמונה, type: string, required: true }
+          - name: position
+            label: מיקום
+            type: object
+            fields:
+              - { name: x, type: number, required: true }
+              - { name: y, type: number, required: true }
+              - { name: width, type: number, required: true }
+              - { name: height, type: number, required: true }
+          - name: crop
+            label: חיתוך (0 עד 1)
+            type: object
+            fields:
+              - { name: x, type: number, required: true }
+              - { name: y, type: number, required: true }
+              - { name: width, type: number, required: true }
+              - { name: height, type: number, required: true }
+      - name: photos
+        label: תמונות נוספות
+        type: object
+        list: true
+        fields:
+          - { name: image, label: תמונה, type: image, required: true }
+          - { name: alt, label: תיאור התמונה, type: string, required: true }
+          - name: position
+            label: מיקום
+            type: object
+            fields:
+              - { name: x, type: number, required: true }
+              - { name: y, type: number, required: true }
+              - { name: width, type: number, required: true }
+              - { name: height, type: number, required: true }
+          - name: crop
+            label: חיתוך (0 עד 1)
+            type: object
+            fields:
+              - { name: x, type: number, required: true }
+              - { name: y, type: number, required: true }
+              - { name: width, type: number, required: true }
+              - { name: height, type: number, required: true }
+      - name: composition
+        label: מיקומים (מפיגמה)
+        type: object
+        fields:
+          - name: title
+            label: שם הספר
+            type: object
+            fields:
+              - { name: x, type: number, required: true }
+              - { name: y, type: number, required: true }
+              - { name: width, type: number, required: true }
+          - name: text
+            label: טקסט
+            type: object
+            fields:
+              - { name: x, type: number, required: true }
+              - { name: y, type: number, required: true }
+              - { name: width, type: number, required: true }
+      - name: responses
+        label: תגובות
+        type: object
+        list: true
+        fields:
+          - { name: text, label: "טקסט (**מודגש**)", type: text, required: true }
+          - { name: icon, label: אייקון, type: select, options: { values: [book, text] } }
+          - name: position
+            label: מיקום הטקסט
+            type: object
+            fields:
+              - { name: x, type: number, required: true }
+              - { name: y, type: number, required: true }
+              - { name: width, type: number, required: true }
+              - { name: iconTop, type: number }
+          - name: arrow
+            label: חץ
+            type: object
+            fields:
+              - { name: image, label: ציור, type: image }
+              - { name: x, type: number }
+              - { name: y, type: number }
+      - { name: body, label: טקסט התערוכה, type: rich-text }
+
+  - name: maps
+    label: מפת השאלות
+    type: collection
+    path: src/content/maps
+    view:
+      fields: [title]
+    fields:
+      - { name: title, label: כותרת, type: string, required: true }
+      - name: position
+        label: מיקום הכותרת
+        type: object
+        fields:
+          - { name: x, type: number, required: true }
+          - { name: y, type: number, required: true }
+          - { name: width, type: number, required: true }
+      - name: links
+        label: שאלות
+        type: object
+        list: true
+        fields:
+          - { name: text, label: השאלה, type: string, required: true }
+          - { name: href, label: כתובת העמוד, type: string, required: true }
+          - name: position
+            label: מיקום
+            type: object
+            fields:
+              - { name: x, type: number, required: true }
+              - { name: y, type: number, required: true }
+              - { name: width, type: number, required: true }
+          - name: arrow
+            label: חץ
+            type: object
+            fields:
+              - { name: image, label: ציור, type: image, required: true }
+              - { name: x, type: number, required: true }
+              - { name: y, type: number, required: true }

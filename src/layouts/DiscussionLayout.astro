@@ -1,0 +1,134 @@
+---
+// DISCUSSION TEMPLATE
+// A question and its text at the side, and responses marked with an icon,
+// tied to the words they answer by drawn arrows. Clicking an arrow scrolls to its response.
+// Content: src/content/discussions/*.md
+import type { CollectionEntry } from 'astro:content';
+import BaseLayout from './BaseLayout.astro';
+import ArrowDrawing from '@components/ArrowDrawing.astro';
+import Responses from '@components/Responses.astro';
+
+interface Props {
+  discussion: CollectionEntry<'discussions'>;
+}
+
+const { title, question, composition, responses } = Astro.props.discussion.data;
+// The page's height before ArrowDrawing measures it exactly
+const height = Math.max(0, ...responses.map(({ position }) => position.y)) + 650;
+const place = ({ x, y, width }: { x: number; y: number; width: number }) => ({ '--x': x, '--y': y, '--w': width });
+
+---
+
+<BaseLayout title={title} description={question ?? title} bare>
+  <article class="page">
+    <div class="canvas" style={{ '--canvas-height': height }}>
+      <h1 style={place(composition.title)}>{title}</h1>
+      {question && <p class="question" style={place(composition.question)}>{question}</p>}
+
+      <div class:list={['text', composition.text.align]} style={place(composition.text)}><slot /></div>
+
+      <Responses responses={responses} />
+
+      <!-- The visitor's own arrows and comments -->
+      <ArrowDrawing id={Astro.props.discussion.id} />
+    </div>
+  </article>
+</BaseLayout>
+
+<style>
+  /* The jump to a response is a smooth scroll. (reset.css turns this off for
+     visitors who prefer reduced motion.) */
+  :global(html) {
+    scroll-behavior: smooth;
+  }
+
+  .page {
+    container-type: inline-size;
+    max-inline-size: var(--question-page-max);
+    margin-inline: auto;
+  }
+
+  /* --u is "one Figma pixel". Here it's a real pixel; on wide screens it grows
+     and shrinks with the window, so the arrows keep pointing at the same words. */
+  .canvas {
+    --u: 0.0625rem;
+    max-inline-size: 45rem;
+    margin-inline: auto;
+    padding: var(--space-m) var(--gutter) var(--space-3xl);
+  }
+
+  h1,
+  .question,
+  .text :global(blockquote) {
+    font-family: var(--font-question-italic);
+    font-style: italic;
+    font-weight: 400;
+    text-wrap: wrap;
+  }
+
+  h1 {
+    font-size: min(var(--size-headline) * var(--u), 22cqi);
+    line-height: 0.9;
+  }
+
+  .question,
+  .text :global(blockquote) {
+    font-size: min(var(--size-question) * var(--u), 8cqi);
+    line-height: 1.2;
+  }
+
+  .question {
+    margin-block: var(--space-s) var(--space-l);
+  }
+
+  .text {
+    font-family: var(--font-discussion);
+    font-size: calc(var(--size-discussion) * var(--u));
+    line-height: 1.4;
+  }
+
+  .text :global(p) {
+    text-wrap: wrap;
+  }
+
+  /* ---------- The Figma composition (wide screens) ---------- */
+  @media (min-width: 75rem) {
+    .canvas {
+      --u: calc(100cqi / 1512);
+      position: relative;
+      max-inline-size: none;
+      min-block-size: max(100svh, var(--canvas-height) * var(--u));
+      padding: 0;
+    }
+
+    h1,
+    .question {
+      position: absolute;
+      margin: 0;
+      /* Figma measures x from the left, which is the inline end in Hebrew */
+      inset-inline-end: calc(var(--x) * var(--u));
+      inset-block-start: calc(var(--y) * var(--u));
+      inline-size: calc(var(--w) * var(--u));
+    }
+
+    h1 {
+      white-space: nowrap;
+    }
+
+    /* The text isn't absolute like the rest, so a long text makes the page longer */
+    .text {
+      inline-size: calc(var(--w) * var(--u));
+      margin-inline-start: calc((1512 - var(--x) - var(--w)) * var(--u));
+      padding-block: calc(var(--y) * var(--u)) var(--space-3xl);
+    }
+
+    /* The alignment of the text in Figma */
+    .left {
+      text-align: end;
+    }
+
+    .center {
+      text-align: center;
+    }
+  }
+</style>

@@ -1,0 +1,496 @@
+---
+// Lets a visitor draw an arrow: click to start, move, click again to place it,
+// and then write a comment at its end. Used inside .canvas of DiscussionLayout
+// and BookLayout. It also keeps the page 500px longer than its last comment.
+//
+// For now the arrows are saved only in the visitor's own browser (localStorage).
+// To share them between visitors, replace load() and save() with a database.
+import Star from '../assets/media/cursors/star.svg';
+import TextIcon from '../assets/media/icons/text.svg';
+
+interface Props {
+  id: string; // the page's id, so that each page keeps its own arrows
+}
+
+const { id } = Astro.props;
+const MAX_LENGTH = 280;
+---
+
+<ol class="mine" data-page={id} aria-label="התגובות שלכם"></ol>
+
+<!-- <template> isn't shown. The script copies its content for every new arrow. -->
+<template id="my-arrow">
+  <li>
+    <a class="my-arrow" aria-label="מעבר לתגובה שלכם">
+      <svg viewBox="0 0 1512 100" aria-hidden="true"><g class="star"><Star /></g><g class="line"></g></svg>
+    </a>
+    <div class="my-response">
+      <button type="button" class="edit"><TextIcon aria-hidden="true" /></button>
+      <p></p>
+    </div>
+  </li>
+</template>
+
+<template id="my-form">
+  <form class="my-form">
+    <span class="count" aria-hidden="true"></span>
+    <textarea maxlength={MAX_LENGTH} placeholder="הקלידו כאן את התגובה שלכם" aria-label="התגובה שלכם"
+    ></textarea>
+    <div class="actions">
+      <button type="submit">הוספה</button>
+      <button type="button" class="delete">מחיקת החץ</button>
+    </div>
+  </form>
+</template>
+
+<style>
+  /* The star cursor. The two numbers are its center, the point that clicks.
+     The first line is for browsers that don't know image-set (sharp screens). */
+  :global(html) {
+    cursor: url('../assets/media/cursors/star.png') 16 17, crosshair;
+    cursor: image-set(
+          url('../assets/media/cursors/star.png') 1x,
+          url('../assets/media/cursors/star@2x.png') 2x
+        )
+        16 17,
+      crosshair;
+  }
+
+  :global(button) {
+    cursor: pointer;
+  }
+
+  /* While drawing, the arrowhead takes the place of the cursor */
+  :global(html.is-drawing),
+  :global(html.is-drawing *) {
+    cursor: none !important;
+    user-select: none;
+  }
+
+  .mine {
+    display: grid;
+    gap: var(--space-2xl);
+    margin-block-start: var(--space-2xl);
+    padding: 0;
+    list-style: none;
+  }
+
+  .mine:empty {
+    display: none;
+  }
+
+  .my-arrow {
+    display: none;
+  }
+
+  .my-response {
+    display: flex;
+    gap: calc(13 * var(--u));
+    scroll-margin-block-start: 33vh;
+    font-family: var(--font-response);
+    font-size: calc(var(--size-response) * var(--u));
+    line-height: 1.2;
+  }
+
+  .my-response p {
+    white-space: pre-line; /* keeps the visitor's line breaks */
+    text-wrap: wrap;
+  }
+
+  .my-response.is-empty p {
+    color: var(--color-text-quiet);
+  }
+
+  .edit {
+    flex: none;
+    inline-size: calc(50 * var(--u));
+    block-size: calc(50 * var(--u));
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: inherit;
+  }
+
+  .edit :global(svg) {
+    inline-size: 100%;
+  }
+
+  /* ---------- The comment form ---------- */
+  .my-form {
+    position: relative;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    gap: calc(8 * var(--u));
+    max-inline-size: calc(360 * var(--u));
+    min-block-size: calc(207 * var(--u));
+    margin: calc(36 * var(--u)) calc(27 * var(--u));
+    padding: calc(10 * var(--u)) calc(14 * var(--u));
+    background: var(--color-bg);
+    font-family: var(--font-response);
+    font-size: calc(var(--size-response) * var(--u));
+    line-height: 1.2;
+  }
+
+  /* The four ruled lines, which run on past the corners */
+  .my-form::before,
+  .my-form::after {
+    content: '';
+    position: absolute;
+    border: 0 solid var(--color-text);
+    pointer-events: none;
+  }
+
+  .my-form::before {
+    inset-block: 0;
+    inset-inline: calc(-24 * var(--u)) calc(-27 * var(--u));
+    border-block-width: calc(2 * var(--u));
+  }
+
+  .my-form::after {
+    inset-block: calc(-36 * var(--u)) calc(-30 * var(--u));
+    inset-inline: 0;
+    border-inline-width: calc(2 * var(--u));
+  }
+
+  .count {
+    justify-self: end;
+  }
+
+  textarea {
+    inline-size: 100%;
+    padding: 0;
+    border: 0;
+    outline: 0; /* the ruled frame already shows where you are typing */
+    background: none;
+    color: inherit;
+    resize: none;
+  }
+
+  textarea::placeholder {
+    color: var(--color-text-quiet);
+    opacity: 1;
+  }
+
+  .actions {
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .actions button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  .actions .delete {
+    color: var(--color-text-quiet);
+  }
+
+  /* ---------- In the Figma composition (wide screens) ---------- */
+  @media (min-width: 75rem) {
+    .mine {
+      display: contents;
+    }
+
+    .my-arrow {
+      display: block;
+      position: absolute;
+      z-index: 1;
+      inset-block-start: 0;
+      inset-inline: 0;
+      pointer-events: none;
+    }
+
+    .my-arrow > svg {
+      inline-size: 100%;
+      overflow: visible;
+    }
+
+    .my-arrow[href] :global(path) {
+      stroke: transparent;
+      stroke-width: var(--arrow-hit-area);
+      pointer-events: all;
+    }
+
+    .my-response,
+    .my-form {
+      position: absolute;
+      z-index: 2;
+      margin: 0;
+      /* The script sets these three, next to the tip of the arrow */
+      inset-block-start: var(--top);
+      inset-inline: var(--start) var(--end);
+    }
+
+    .my-response {
+      inline-size: max-content;
+      max-inline-size: calc(366 * var(--u));
+    }
+
+    .my-form {
+      z-index: 3;
+      inline-size: calc(360 * var(--u));
+    }
+
+    .is-above {
+      translate: 0 -100%;
+    }
+  }
+</style>
+
+<script>
+  import { arrowPaths, directionOf, type Point } from '../scripts/arrow-shape';
+
+  type Arrow = { id: string; from: Point; to: Point; seed: number; text: string };
+
+  const FRAME = 1512; // the width of the Figma frame
+  const STAR = 1.7; // the star at the start of an arrow, compared to the cursor
+  const SPACE_BELOW = 500; // empty space at the end of the page, for new comments
+  const SHORTEST = 60; // a second click closer than this doesn't count (a double click, for example)
+
+  const list = document.querySelector<HTMLElement>('.mine')!;
+  const canvas = list.closest<HTMLElement>('.canvas')!;
+  const canDraw = window.matchMedia('(min-width: 75rem) and (hover: hover) and (pointer: fine)');
+  const copyOf = (id: string) =>
+    (document.getElementById(id) as HTMLTemplateElement).content.firstElementChild!.cloneNode(true) as HTMLElement;
+
+  // ---------- Saving ----------
+  const storageKey = `arrows:${list.dataset.page}`;
+
+  function load(): Arrow[] {
+    try {
+      return JSON.parse(localStorage.getItem(storageKey) ?? '[]');
+    } catch {
+      return [];
+    }
+  }
+
+  function save() {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(arrows));
+    } catch {
+      // Storage can be blocked (private windows). The arrows then last until the page closes.
+    }
+  }
+
+  const arrows = load();
+
+  // ---------- Showing an arrow ----------
+  const elements = new Map<string, HTMLElement>();
+
+  function drawShape(element: HTMLElement, arrow: Arrow) {
+    const { from, to, seed } = arrow;
+    element
+      .querySelector('.star')!
+      .setAttribute('transform', `translate(${from.x - 16 * STAR} ${from.y - 17 * STAR}) scale(${STAR})`);
+    const line = element.querySelector('.line')!;
+    arrowPaths(from, to, seed).forEach((d, i) => {
+      const path = line.children[i] ?? line.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'path'));
+      path.setAttribute('d', d);
+    });
+  }
+
+  /** Puts a box at the tip of the arrow, on the side the arrow points to.
+      `edge` is how far the ruled lines of the form stick out. */
+  function putAtTip(box: HTMLElement, { from, to }: Arrow, width: number, height: number, edge = 0) {
+    const across = width + 2 * edge + 40;
+    const roomRight = to.x + across < FRAME;
+    let side = directionOf(from, to);
+    // No room on that side? Then next to the tip, or below it.
+    if (side === 'up' && to.y < height + 2 * edge + 40) side = roomRight ? 'right' : 'left';
+    else if (side === 'right' && !roomRight) side = 'down';
+    else if (side === 'left' && to.x < across) side = 'down';
+
+    const pixels = (value: number) => `calc(${Math.round(value)} * var(--u))`;
+    const beside = side === 'left' || side === 'right';
+    const y = beside ? Math.max(to.y - 25, edge + 16) : side === 'up' ? to.y - 20 : to.y + 20;
+    // The right edge of the box. Its text starts there, close to the arrow.
+    const right = side === 'left' ? to.x - 16 - edge : to.x + 86;
+    const rightInPage = Math.min(Math.max(right, width + edge + 24), FRAME - edge - 24);
+
+    box.style.setProperty('--top', pixels(y));
+    box.style.setProperty('--start', side === 'right' ? 'auto' : pixels(FRAME - rightInPage));
+    box.style.setProperty('--end', side === 'right' ? pixels(to.x + 16 + edge) : 'auto');
+    box.classList.toggle('is-above', side === 'up');
+  }
+
+  function show(arrow: Arrow) {
+    let element = elements.get(arrow.id);
+    if (!element) {
+      element = copyOf('my-arrow');
+      elements.set(arrow.id, element);
+      list.append(element);
+      element.querySelector('.edit')!.addEventListener('click', () => openForm(arrow));
+    }
+    drawShape(element, arrow);
+
+    const response = element.querySelector<HTMLElement>('.my-response')!;
+    response.id = arrow.id;
+    response.classList.toggle('is-empty', !arrow.text);
+    response.querySelector('p')!.textContent = arrow.text || 'הוספת תגובה';
+    response.querySelector('.edit')!.setAttribute('aria-label', arrow.text ? 'עריכת התגובה' : 'הוספת תגובה');
+    putAtTip(response, arrow, 366, 200);
+    element.querySelector('.my-arrow')!.setAttribute('href', `#${arrow.id}`);
+    fitCanvas();
+  }
+
+  /** Ends the page SPACE_BELOW under the last comment (or the text, if it is longer),
+      so there is always room for another one. */
+  function fitCanvas() {
+    const area = canvas.getBoundingClientRect();
+    const parts = canvas.querySelectorAll('h1, .question, .text > :last-child, .photo, .response, .my-response, .my-form');
+    const lowest = Math.max(...[...parts].map((part) => part.getBoundingClientRect().bottom));
+    const unit = area.width / FRAME;
+    canvas.style.setProperty('--canvas-height', String(Math.round((lowest - area.top) / unit) + SPACE_BELOW));
+  }
+
+  // ---------- Drawing ----------
+  let draft: Arrow | null = null;
+  let mouse = { x: 0, y: 0 };
+
+  /** From a position in the window to a position in the Figma frame. */
+  function toFrame({ x, y }: Point): Point {
+    const area = canvas.getBoundingClientRect();
+    const unit = area.width / FRAME;
+    return {
+      x: Math.round(Math.min(Math.max((x - area.left) / unit, 0), FRAME)),
+      y: Math.round(Math.max((y - area.top) / unit, 0)),
+    };
+  }
+
+  function start() {
+    const point = toFrame(mouse);
+    draft = { id: `my-${Date.now().toString(36)}`, from: point, to: point, seed: Math.random() * 10, text: '' };
+    const element = copyOf('my-arrow');
+    element.querySelector('.my-response')!.remove();
+    element.dataset.draft = '';
+    list.append(element);
+    document.documentElement.classList.add('is-drawing');
+    follow();
+  }
+
+  function follow() {
+    if (!draft) return;
+    draft.to = toFrame(mouse);
+    drawShape(list.querySelector<HTMLElement>('[data-draft]')!, draft);
+  }
+
+  function stop() {
+    draft = null;
+    list.querySelector('[data-draft]')?.remove();
+    document.documentElement.classList.remove('is-drawing');
+  }
+
+  function place() {
+    follow();
+    const arrow = draft!;
+    if (Math.hypot(arrow.to.x - arrow.from.x, arrow.to.y - arrow.from.y) < SHORTEST) return;
+    stop();
+    arrows.push(arrow);
+    save();
+    show(arrow);
+    openForm(arrow);
+  }
+
+  // ---------- The comment form ----------
+  let closeForm: (() => void) | null = null;
+
+  function openForm(arrow: Arrow) {
+    closeForm?.();
+    const element = elements.get(arrow.id)!;
+    const response = element.querySelector<HTMLElement>('.my-response')!;
+    const form = copyOf('my-form') as HTMLFormElement;
+    const input = form.querySelector('textarea')!;
+    const count = form.querySelector('.count')!;
+    const showCount = () => (count.textContent = `${input.value.length}/${input.maxLength} תווים`);
+
+    input.value = arrow.text;
+    showCount();
+    putAtTip(form, arrow, 360, 207, 36);
+    response.style.display = 'none';
+    element.append(form);
+    fitCanvas();
+    input.focus({ preventScroll: true });
+    form.scrollIntoView({ block: 'nearest' });
+
+    // Closing keeps what was written. The arrow stays even without a comment.
+    closeForm = () => {
+      closeForm = null;
+      arrow.text = input.value.trim();
+      form.remove();
+      response.style.display = '';
+      save();
+      show(arrow);
+    };
+
+    input.addEventListener('input', showCount);
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      closeForm?.();
+    });
+    form.querySelector('.delete')!.addEventListener('click', () => {
+      closeForm = null;
+      arrows.splice(arrows.indexOf(arrow), 1);
+      element.remove();
+      elements.delete(arrow.id);
+      save();
+      fitCanvas();
+    });
+  }
+
+  // ---------- Mouse and keyboard ----------
+  document.addEventListener('pointermove', (event) => {
+    mouse = { x: event.clientX, y: event.clientY };
+    follow();
+  });
+  window.addEventListener('scroll', follow, { passive: true });
+  window.addEventListener('resize', () => {
+    if (draft) stop();
+    fitCanvas();
+  });
+
+  // "true" = we hear about the click before the links and buttons do
+  document.addEventListener(
+    'click',
+    (event) => {
+      const target = event.target as Element;
+      if (draft) {
+        // The second click only places the arrow, even over a link
+        event.preventDefault();
+        event.stopPropagation();
+        mouse = { x: event.clientX, y: event.clientY };
+        place();
+        return;
+      }
+      if (target.closest('.my-form')) return;
+      const wasWriting = closeForm !== null;
+      closeForm?.();
+      if (wasWriting || !canDraw.matches) return;
+      if (target.closest('a, button, astro-dev-toolbar') || event.detail === 0) return;
+      if (window.getSelection()?.toString()) return; // the visitor was selecting text
+      mouse = { x: event.clientX, y: event.clientY };
+      start();
+    },
+    true,
+  );
+
+  document.addEventListener('contextmenu', (event) => {
+    if (!draft) return;
+    event.preventDefault();
+    stop();
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+    if (draft) stop();
+    else closeForm?.();
+  });
+
+  arrows.forEach(show);
+  fitCanvas();
+  document.fonts.ready.then(fitCanvas); // the texts change height when the fonts arrive
+</script>

@@ -8,7 +8,7 @@
 // Rule of thumb: one collection per kind of content
 // (chapters, objects, people, events…), and one layout per collection.
 
-import { defineCollection, reference } from 'astro:content';
+import { defineCollection, reference, type SchemaContext } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
 
@@ -42,4 +42,109 @@ const chapters = defineCollection({
     }),
 });
 
-export const collections = { chapters, objects };
+// A mark around the big question: a number like [41], an arrow, or a gray block.
+// Marks are fixed: they stay in place in the window while the page scrolls.
+// x and y are copied from Figma: the shape's left and top edge inside the frame.
+const position = z.object({ x: z.number(), y: z.number() });
+const mark = z.object({
+  kind: z.enum(['ref', 'pointer', 'full', 'lower', 'side']), // full █, lower ▄, side ▌
+  label: z.string().optional(), // the text of a 'ref'
+  desktop: position.optional(), // in the 1512px frame; leave out to hide it on desktop
+  mobile: position.optional(), // in the 402px frame; leave out to hide it on phones
+  // Only for a 'pointer': clicking it shows and hides this text
+  answer: z.object({ text: z.string(), desktop: position }).optional(),
+});
+
+// A question page. The Markdown body is the exhibition text (exhb-explanation).
+const questions = defineCollection({
+  loader: glob({ pattern: '**/*.md', base: './src/content/questions' }),
+  schema: z.object({
+    title: z.string(),
+    question: z.array(z.string()).min(1), // one entry per line on desktop
+    marks: z.array(mark).default([]),
+    // The items the question refers to (book-explanation)
+    items: z
+      .array(
+        z.object({
+          number: z.number(),
+          title: z.string(),
+          details: z.array(z.string()).default([]),
+          text: z.array(z.string()), // one entry per paragraph
+        }),
+      )
+      .default([]),
+  }),
+});
+
+// The parts below are shared by the discussion, book and map pages.
+// All positions are copied from Figma, in pixels of the 1512px frame.
+const box = position.extend({ width: z.number() });
+const arrow = (image: SchemaContext['image']) => position.extend({ image: image() });
+const responses = (image: SchemaContext['image']) =>
+  z
+    .array(
+      z.object({
+        text: z.string(), // **stars** make words bold
+        icon: z.enum(['book', 'text']).optional(), // the drawings in src/assets/media/icons/
+        // The text box. iconTop moves the icon up (-) or down from the top of the text
+        position: box.extend({ iconTop: z.number().optional() }),
+        arrow: arrow(image).optional(),
+      }),
+    )
+    .default([]);
+
+// A discussion page. The Markdown body is the exhibition text; a > quote is set large.
+const discussions = defineCollection({
+  loader: glob({ pattern: '**/*.md', base: './src/content/discussions' }),
+  schema: ({ image }) =>
+    z.object({
+      title: z.string(), // the big question
+      question: z.string().optional(), // the questions that follow it
+      // Where the parts stand. Leave out to get the places of adam.md
+      composition: z
+        .object({
+          title: box.default({ x: 1149, y: 20, width: 327 }),
+          question: box.default({ x: 65, y: 33, width: 1018 }),
+          text: box
+            .extend({ align: z.enum(['left', 'center', 'right']).default('right') })
+            .default({ x: 1148, y: 170, width: 313, align: 'left' }),
+        })
+        .prefault({}),
+      responses: responses(image),
+    }),
+});
+
+// A book page. The Markdown body is the exhibition text about the book.
+const books = defineCollection({
+  loader: glob({ pattern: '**/*.md', base: './src/content/books' }),
+  schema: ({ image }) => {
+    // `crop` is the part of the photo that shows, from 0 to 1 of its full size
+    const photo = z.object({
+      image: image(),
+      alt: z.string(), // describe the photo for people who can't see it
+      position: box.extend({ height: z.number() }),
+      crop: box.extend({ height: z.number() }),
+    });
+    return z.object({
+      order: z.number(), // the item's number in the exhibition
+      title: z.array(z.string()).min(1), // one entry per line on desktop
+      cover: photo,
+      photos: z.array(photo).default([]),
+      composition: z.object({ title: box, text: box }),
+      responses: responses(image),
+    });
+  },
+});
+
+// A map of links around a title, like the page with all the questions.
+const maps = defineCollection({
+  loader: glob({ pattern: '**/*.md', base: './src/content/maps' }),
+  schema: ({ image }) =>
+    z.object({
+      title: z.string(),
+      position: box,
+      links: z.array(z.object({ text: z.string(), href: z.string(), position: box, arrow: arrow(image) })),
+    }),
+});
+
+export const collections = { chapters, objects, questions, discussions, books, maps };

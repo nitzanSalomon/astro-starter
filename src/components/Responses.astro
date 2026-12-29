@@ -1,0 +1,141 @@
+---
+// The responses on a question page or a book page. Each has a text, sometimes an
+// icon, and sometimes a drawn arrow. Clicking an arrow scrolls to its response.
+// Goes inside an element that sets --u, "one Figma pixel" (see DiscussionLayout).
+import type { CollectionEntry } from 'astro:content';
+import BookIcon from '../assets/media/icons/book.svg';
+import TextIcon from '../assets/media/icons/text.svg';
+import { drawingOf } from '../scripts/drawings';
+
+interface Props {
+  responses: CollectionEntry<'discussions'>['data']['responses'];
+}
+
+const { responses } = Astro.props;
+
+const icons = {
+  book: { Icon: BookIcon, label: 'ספר' },
+  text: { Icon: TextIcon, label: 'טקסט' },
+};
+
+// In a response, **two stars** around words make them bold
+const splitBold = (text: string) => text.split('**');
+---
+
+<ol class="responses" aria-label="תגובות">
+  {
+    responses.map(({ text, icon, position, arrow }, i) => {
+      const id = `response-${i + 1}`;
+      const mark = icon && icons[icon];
+      const Drawing = arrow && drawingOf(arrow.image);
+      return (
+        <li>
+          {arrow && Drawing && (
+            <a
+              class="arrow"
+              href={`#${id}`}
+              aria-label={`מעבר לתגובה ${i + 1}`}
+              style={{ '--x': arrow.x, '--y': arrow.y, '--w': arrow.image.width }}
+            >
+              <Drawing aria-hidden="true" />
+            </a>
+          )}
+          <div
+            class="response"
+            id={id}
+            style={{
+              '--x': position.x,
+              '--y': position.y,
+              '--w': position.width,
+              '--icon-top': position.iconTop,
+            }}
+          >
+            {mark && <mark.Icon class="icon" role="img" aria-label={mark.label} />}
+            <p>{splitBold(text).map((part, i) => (i % 2 ? <strong>{part}</strong> : part))}</p>
+          </div>
+        </li>
+      );
+    })
+  }
+</ol>
+
+<style>
+  .responses {
+    display: grid;
+    gap: var(--space-2xl);
+    margin-block-start: var(--space-2xl);
+    padding: 0;
+    list-style: none;
+  }
+
+  /* ---------- A response ---------- */
+  .response {
+    display: flex;
+    gap: calc(13 * var(--u));
+    /* Leave a third of the window above the response when an arrow scrolls to it */
+    scroll-margin-block-start: 33vh;
+    font-family: var(--font-response);
+    font-size: calc(var(--size-response) * var(--u));
+    line-height: 1.2;
+  }
+
+  .response p {
+    text-wrap: wrap;
+  }
+
+  .response :global(.icon) {
+    flex: none;
+    inline-size: calc(50 * var(--u));
+    block-size: calc(50 * var(--u));
+  }
+
+  /* The arrows only make sense when everything is in its place */
+  .arrow {
+    display: none;
+  }
+
+  /* ---------- In the Figma composition (wide screens) ---------- */
+  @media (min-width: 75rem) {
+    .response,
+    .arrow {
+      position: absolute;
+      /* Figma measures x from the left, which is the inline end in Hebrew */
+      inset-inline-end: calc(var(--x) * var(--u));
+      inset-block-start: calc(var(--y) * var(--u));
+      inline-size: calc(var(--w) * var(--u));
+    }
+
+    .responses {
+      display: contents;
+    }
+
+    .response {
+      display: block;
+    }
+
+    /* The icon hangs outside the text, on its reading side */
+    .response :global(.icon) {
+      position: absolute;
+      inset-inline-start: calc(-63 * var(--u));
+      inset-block-start: calc(var(--icon-top, 0) * var(--u));
+    }
+
+    .arrow {
+      display: block;
+      z-index: 1;
+      pointer-events: none; /* the empty area around the line stays free... */
+    }
+
+    .arrow :global(svg) {
+      inline-size: 100%;
+      overflow: visible;
+    }
+
+    /* ...and the line is clickable, with a see-through stroke that makes it thicker to hit */
+    .arrow :global(path) {
+      stroke: transparent;
+      stroke-width: var(--arrow-hit-area);
+      pointer-events: all;
+    }
+  }
+</style>

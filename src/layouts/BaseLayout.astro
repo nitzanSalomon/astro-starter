@@ -11,9 +11,10 @@ interface Props {
   title?: string;
   description?: string;
   image?: string; // absolute URL of a social-sharing image
+  bare?: boolean; // true = no site header and footer
 }
 
-const { title, description = site.description, image } = Astro.props;
+const { title, description = site.description, image, bare = false } = Astro.props;
 const pageTitle = title ? `${title} | ${site.title}` : site.title;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 ---
@@ -37,10 +38,10 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
   </head>
   <body>
     <a class="skip-link" href="#main">דילוג לתוכן</a>
-    <Header />
+    {!bare && <Header />}
     <main id="main">
       <slot />
     </main>
-    <Footer />
+    {!bare && <Footer />}
   </body>
 </html>

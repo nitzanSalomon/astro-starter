@@ -1,0 +1,50 @@
+---
+// A photo that shows only a part of itself, like a cropped image in Figma.
+import { Image } from 'astro:assets';
+import type { CollectionEntry } from 'astro:content';
+
+interface Props {
+  photo: CollectionEntry<'books'>['data']['cover'];
+  eager?: boolean; // true for a photo at the top of the page
+}
+
+const { image, alt, position, crop } = Astro.props.photo;
+---
+
+<div
+  class="photo"
+  style={{
+    '--x': position.x,
+    '--y': position.y,
+    '--w': position.width,
+    '--h': position.height,
+    '--crop-x': crop.x,
+    '--crop-y': crop.y,
+    '--crop-w': crop.width,
+    '--crop-h': crop.height,
+  }}
+>
+  <Image
+    src={image}
+    alt={alt}
+    widths={[800, 1600, image.width]}
+    sizes={`${Math.round(100 / crop.width)}vw`}
+    loading={Astro.props.eager ? 'eager' : 'lazy'}
+  />
+</div>
+
+<style>
+  .photo {
+    position: relative;
+    overflow: hidden;
+    aspect-ratio: var(--w) / var(--h);
+  }
+
+  img {
+    position: absolute;
+    inline-size: calc(100% / var(--crop-w));
+    max-inline-size: none;
+    inset-inline-end: calc(-100% * var(--crop-x) / var(--crop-w));
+    inset-block-start: calc(-100% * var(--crop-y) / var(--crop-h));
+  }
+</style>

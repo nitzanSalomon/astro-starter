@@ -21,12 +21,54 @@
   font-weight: 400;
   font-display: swap;
 }
+
+The question pages use Narkiss Yair Mono (400) and Narkiss Tam (400, 700).
 */
+
+/* The fonts of the discussion pages. The names match the ones in tokens.css. */
+@font-face {
+  font-family: 'Greta Text Pro_HL';
+  src: url('../assets/fonts/GretaTextPro_HL-RegularItalic.e2c43f0fdd1c343e9e2827483985ce76.woff2') format('woff2');
+  font-weight: 400;
+  font-style: italic;
+  /* The web file sits higher on the line than the installed font Figma uses */
+  ascent-override: 85.8%;
+  descent-override: 5.2%;
+  font-display: swap;
+}
+
+/* A variable font: one file with every weight from 100 to 900 */
+@font-face {
+  font-family: 'Narkiss Block';
+  src: url('../assets/fonts/narkissblock-variable.woff') format('woff');
+  font-weight: 100 900;
+  size-adjust: 86.4%; /* this file is drawn larger than the installed font Figma uses */
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'KalmarPro';
+  src: url('../assets/fonts/KalmarPro-Book.888f4dbbc348fe695c79015716ec18d8.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'KalmarPro';
+  src: url('../assets/fonts/KalmarPro-Bold.f6178598d75f3bc10f2fdf250de140d8.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
 
 html {
   background: var(--color-bg);
   color: var(--color-text);
   font-family: var(--font-body);
+}
+
+/* On body, not html: rem is measured from html, so html has to stay at 16px
+   for the rem values in tokens.css to match the pixel sizes in Figma. */
+body {
   font-size: var(--step-0);
 }
 

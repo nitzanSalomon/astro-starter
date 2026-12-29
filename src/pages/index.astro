@@ -1,89 +1,141 @@
 ---
-// HOME PAGE – src/pages/index.astro becomes "/".
-// Every .astro file in src/pages/ is a page; its path is its URL.
-import { getCollection } from 'astro:content';
+// HOME PAGE: all the questions as a map, with the exhibition's name in the middle
+// and arrows to the questions. The texts, links and positions: src/content/maps/questions.md
+import { getEntry } from 'astro:content';
 import BaseLayout from '@layouts/BaseLayout.astro';
-import { site } from '../site.config';
+import { drawingOf } from '../scripts/drawings';
 
-const chapters = (await getCollection('chapters', ({ data }) => !data.draft)).sort(
-  (a, b) => a.data.order - b.data.order,
-);
-const first = chapters[0];
+const { title, position, links } = (await getEntry('maps', 'questions'))!.data;
+const place = ({ x, y, width }: { x: number; y: number; width: number }) => ({ '--x': x, '--y': y, '--w': width });
 ---
 
-<BaseLayout>
-  <section class="intro wrapper">
-    <h1>{site.title}</h1>
-    <p class="lede">{site.description}</p>
-    {first && <a class="start" href={`/chapters/${first.id}/`}>להתחיל ←</a>}
-  </section>
-
-  <section class="wrapper" aria-labelledby="chapters-heading">
-    <h2 id="chapters-heading" class="visually-hidden">פרקים</h2>
-    <ol class="chapters">
-      {
-        chapters.map((chapter) => (
-          <li>
-            <a href={`/chapters/${chapter.id}/`}>
-              <span class="num">{chapter.data.order}</span>
-              <span class="title">{chapter.data.title}</span>
-              {chapter.data.subtitle && <span class="sub">{chapter.data.subtitle}</span>}
-            </a>
-          </li>
-        ))
-      }
-    </ol>
-  </section>
+<BaseLayout title={title} bare>
+  <div class="page">
+    <div class="map">
+      <h1 style={place(position)}>{title}</h1>
+      <ul>
+        {
+          links.map(({ text, href, position, arrow }) => {
+            const Drawing = drawingOf(arrow.image);
+            return (
+              <li>
+                <a class="question" href={href} style={place(position)}>{text}</a>
+                {/* The arrow leads to the same page. The keyboard skips it, so there is one stop per question */}
+                <a
+                  class="arrow"
+                  href={href}
+                  style={place({ ...arrow, width: arrow.image.width })}
+                  tabindex="-1"
+                  aria-hidden="true"
+                >
+                  <Drawing />
+                </a>
+              </li>
+            );
+          })
+        }
+      </ul>
+    </div>
+  </div>
 </BaseLayout>
 
 <style>
-  .intro {
-    padding-block: var(--space-3xl) var(--space-2xl);
+  .map {
+    padding: var(--space-xl) var(--gutter) var(--space-3xl);
   }
 
-  .lede {
-    font-size: var(--step-2);
-    max-inline-size: 30ch;
-    margin-block: var(--space-m) var(--space-l);
+  h1 {
+    font-family: var(--font-response);
+    font-size: clamp(3rem, 14vw, 5.625rem);
+    font-weight: 400;
+    line-height: 0.9;
   }
 
-  .start {
-    display: inline-block;
-    padding: var(--space-xs) var(--space-l);
-    border: 2px solid currentColor;
-    border-radius: 999px;
-    font-weight: 700;
-    text-decoration: none;
-  }
-
-  .chapters {
+  ul {
+    display: grid;
+    gap: var(--space-l);
+    margin-block-start: var(--space-2xl);
     padding: 0;
     list-style: none;
-    border-block-start: 1px solid var(--color-border);
   }
 
-  .chapters a {
-    display: grid;
-    grid-template-columns: 3ch 1fr;
-    gap: 0 var(--space-m);
-    padding-block: var(--space-m);
-    border-block-end: 1px solid var(--color-border);
+  .question {
+    color: inherit;
+    font-family: var(--font-question-italic);
+    font-size: clamp(2.25rem, 10vw, 5.625rem);
+    font-style: italic;
+    line-height: 0.9;
     text-decoration: none;
   }
 
-  .num {
-    grid-row: span 2;
-    color: var(--color-accent);
-    font-size: var(--step-2);
-    font-weight: 700;
+  li:hover .question,
+  .question:focus-visible {
+    text-decoration: underline;
+    text-decoration-thickness: 0.03em;
+    text-underline-offset: 0.15em;
   }
 
-  .title {
-    font-size: var(--step-2);
-    font-weight: 700;
+  .arrow {
+    display: none;
   }
 
-  .sub {
-    color: var(--color-text-muted);
+  /* ---------- The Figma composition (wide screens) ---------- */
+  @media (min-width: 75rem) {
+    .page {
+      container-type: inline-size;
+      display: grid;
+      place-content: center;
+      min-block-size: 100svh;
+    }
+
+    /* --u is "one Figma pixel". The whole 1512 × 982 map fits inside the window */
+    .map {
+      --u: min(100cqi / 1512, 100svh / 982, 1px);
+      position: relative;
+      inline-size: calc(1512 * var(--u));
+      block-size: calc(982 * var(--u));
+      padding: 0;
+    }
+
+    ul {
+      display: contents;
+    }
+
+    h1,
+    .question,
+    .arrow {
+      display: block;
+      position: absolute;
+      /* Figma measures x from the left, which is the inline end in Hebrew */
+      inset-inline-end: calc(var(--x) * var(--u));
+      inset-block-start: calc(var(--y) * var(--u));
+      inline-size: calc(var(--w) * var(--u));
+      font-size: calc(var(--size-headline) * var(--u));
+      text-wrap: wrap;
+    }
+
+    h1 {
+      pointer-events: none; /* the arrows start on top of it */
+    }
+
+    .question {
+      z-index: 1; /* a click on the words always wins over a passing arrow */
+    }
+
+    .arrow {
+      color: inherit;
+      pointer-events: none;
+    }
+
+    .arrow :global(svg) {
+      inline-size: 100%;
+      overflow: visible;
+    }
+
+    .arrow :global(path) {
+      stroke: transparent;
+      stroke-width: var(--arrow-hit-area);
+      pointer-events: all;
+    }
   }
 </style>

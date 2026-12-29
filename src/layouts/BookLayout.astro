@@ -1,0 +1,108 @@
+---
+// BOOK TEMPLATE
+// A book from the exhibition: a wide photo, its name, the text about it,
+// more photos, and the responses to it. Content: src/content/books/*.md
+import type { CollectionEntry } from 'astro:content';
+import BaseLayout from './BaseLayout.astro';
+import ArrowDrawing from '@components/ArrowDrawing.astro';
+import CroppedPhoto from '@components/CroppedPhoto.astro';
+import Responses from '@components/Responses.astro';
+
+interface Props {
+  book: CollectionEntry<'books'>;
+}
+
+const { title, cover, photos, composition, responses } = Astro.props.book.data;
+// The page's height before ArrowDrawing measures it exactly
+const height = Math.max(0, ...responses.map(({ position }) => position.y)) + 650;
+const place = ({ x, y, width }: { x: number; y: number; width: number }) => ({ '--x': x, '--y': y, '--w': width });
+---
+
+<BaseLayout title={title.join(' ')} bare>
+  <article class="page">
+    <div class="canvas" style={{ '--canvas-height': height }}>
+      <CroppedPhoto photo={cover} eager />
+      <h1 style={place(composition.title)}>{title.map((line) => <><span>{line}</span>{' '}</>)}</h1>
+      <div class="text" style={place(composition.text)}><slot /></div>
+      {photos.map((photo) => <CroppedPhoto photo={photo} />)}
+      <Responses responses={responses} />
+
+      <!-- The visitor's own arrows and comments -->
+      <ArrowDrawing id={`book-${Astro.props.book.id}`} />
+    </div>
+  </article>
+</BaseLayout>
+
+<style>
+  :global(html) {
+    scroll-behavior: smooth;
+  }
+
+  .page {
+    container-type: inline-size;
+    max-inline-size: var(--question-page-max);
+    margin-inline: auto;
+    overflow-x: clip; /* an arrow comes in from outside the page */
+  }
+
+  /* --u is "one Figma pixel", as in DiscussionLayout */
+  .canvas {
+    --u: 0.0625rem;
+    display: grid;
+    gap: var(--space-l);
+    max-inline-size: 45rem;
+    margin-inline: auto;
+    padding: var(--space-m) var(--gutter) var(--space-3xl);
+  }
+
+  h1 {
+    font-family: var(--font-question-italic);
+    font-size: min(var(--size-headline) * var(--u), 12cqi);
+    font-style: italic;
+    font-weight: 400;
+    line-height: 0.9;
+  }
+
+  .text {
+    font-family: var(--font-discussion);
+    font-size: calc(var(--size-discussion) * var(--u));
+    line-height: 1.4;
+  }
+
+  .text :global(p) {
+    text-wrap: wrap;
+  }
+
+  /* ---------- The Figma composition (wide screens) ---------- */
+  @media (min-width: 75rem) {
+    .canvas {
+      --u: calc(100cqi / 1512);
+      display: block;
+      position: relative;
+      max-inline-size: none;
+      min-block-size: max(100svh, var(--canvas-height) * var(--u));
+      padding: 0;
+    }
+
+    h1,
+    .canvas > :global(.photo) {
+      position: absolute;
+      /* Figma measures x from the left, which is the inline end in Hebrew */
+      inset-inline-end: calc(var(--x) * var(--u));
+      inset-block-start: calc(var(--y) * var(--u));
+      inline-size: calc(var(--w) * var(--u));
+    }
+
+    h1 span {
+      display: block;
+      white-space: nowrap;
+    }
+
+    /* The text isn't absolute like the rest, so a long text makes the page longer */
+    .text {
+      inline-size: calc(var(--w) * var(--u));
+      margin-inline-start: calc((1512 - var(--x) - var(--w)) * var(--u));
+      padding-block: calc(var(--y) * var(--u)) var(--space-3xl);
+    }
+  }
+</style>

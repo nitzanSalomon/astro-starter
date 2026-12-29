@@ -19,6 +19,11 @@
   /* ---------- 1. Primitives ---------- */
 
   /* Colors */
+  --color-black: #000000;
+  --color-white: #ffffff;
+  --color-black-50: rgb(0 0 0 / 0.5);
+  --color-black-30: rgb(0 0 0 / 0.3);
+  --color-coral-500: #ff6969;
   --color-ink-900: #161616;
   --color-ink-600: #555250;
   --color-paper-50: #faf8f4;
@@ -29,6 +34,11 @@
      To use your own fonts: put the files in public/fonts/,
      add @font-face rules in global.css, and change these stacks. */
   --font-sans: system-ui, -apple-system, 'Segoe UI', 'Noto Sans Hebrew', Arial, sans-serif;
+  --font-yair: 'Narkiss Yair Mono TRIAL', 'Narkiss Yair Mono', 'Noto Sans Hebrew', Arial, sans-serif;
+  --font-narkiss: 'Narkiss Tam', 'Noto Sans Hebrew', Arial, sans-serif;
+  --font-greta: 'Greta Text Pro_HL', 'Greta Text Pro', 'Frank Ruhl Libre', 'Times New Roman', serif;
+  --font-narkiss-block: 'Narkiss Block', 'Noto Sans Hebrew', Arial, sans-serif;
+  --font-kalmar: 'KalmarPro', 'Kalmar Pro', 'Noto Sans Hebrew', Arial, sans-serif;
   --font-serif: 'Frank Ruhl Libre', 'Times New Roman', serif;
   --font-mono: ui-monospace, 'SF Mono', Menlo, monospace;
 
@@ -40,6 +50,20 @@
   --step-2: clamp(1.56rem, 1.35rem + 1vw, 2.2rem);
   --step-3: clamp(1.95rem, 1.6rem + 1.75vw, 3.2rem);
   --step-4: clamp(2.44rem, 1.8rem + 3.2vw, 5rem);
+
+  /* Question page text. Left: phone frame (402px), right: desktop frame (1512px) */
+  --text-explanation: 1.125rem; /* 18px on every screen, exhibition_text_rutz */
+  --text-explanation-title: clamp(1.5rem, 1.32rem + 0.72vw, 2rem); /* 24 → 32px */
+  --text-item: clamp(1.1875rem, 1.07rem + 0.48vw, 1.5rem); /* 19 → 24px */
+  --leading-question: 0.9;
+  --leading-text: 1.45;
+
+  /* Discussion page text: Figma pixel sizes without a unit, because the
+     layout multiplies them by --u (see DiscussionLayout.astro) */
+  --size-headline: 90; /* question_text_headline */
+  --size-question: 40; /* question_text */
+  --size-discussion: 20;
+  --size-response: 20; /* books_text */
 
   /* Spacing scale */
   --space-3xs: 0.25rem;
@@ -57,19 +81,42 @@
   --page-max: 80rem;
   --gutter: clamp(1rem, 4vw, 3rem);
 
+  /* Question page layout */
+  --question-page-max: 94.5rem; /* 1512px, the Figma frame */
+  --explanation-min: 28.125rem; /* 450px, the narrow end of the scroll animation */
+  --explanation-gap: 2.125rem; /* 34px, between the two texts */
+  --story-margin-start: 5.625rem; /* 90px */
+  --story-margin-end: 10rem; /* 160px */
+  --answer-size: 22.4375rem; /* 359px */
+  --answer-padding: 0.6875rem 1.1875rem; /* 11px 19px */
+  --answer-radius: 1.1875rem; /* 19px */
+  --answer-gap: 10px; /* between an answer and the text that wraps around it */
+  --items-inset: 2.3125rem; /* 37px, extra margin beside the items text */
+
+  --arrow-hit-area: 24px; /* how close to a drawn arrow a click still counts */
+
   /* Motion */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --duration-s: 150ms;
   --duration-m: 400ms;
+  --ease-drift: cubic-bezier(0.25, 0.6, 0.3, 1); /* soft, with a long tail */
+  --duration-drift: 1.8s; /* how long the text keeps gliding after you stop scrolling */
 
   /* ---------- 2. Semantic ---------- */
-  --color-bg: var(--color-paper-50);
+  --color-bg: var(--color-white);
   --color-bg-subtle: var(--color-paper-200);
-  --color-text: var(--color-ink-900);
+  --color-text: var(--color-black);
   --color-text-muted: var(--color-ink-600);
+  --color-text-quiet: var(--color-black-50); /* [41], item texts. Large text only (contrast 3.9:1) */
+  --color-block: var(--color-black-30); /* gray blocks around the question, on phones */
+  --color-answer: var(--color-coral-500); /* an answer and its pointer */
   --color-accent: var(--color-accent-500);
   --color-border: var(--color-ink-900);
 
-  --font-body: var(--font-sans);
-  --font-heading: var(--font-sans);
+  --font-body: var(--font-narkiss);
+  --font-heading: var(--font-narkiss);
+  --font-question: var(--font-yair);
+  --font-question-italic: var(--font-greta);
+  --font-discussion: var(--font-narkiss-block);
+  --font-response: var(--font-kalmar);
 }

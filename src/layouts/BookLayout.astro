@@ -18,7 +18,7 @@ const height = Math.max(0, ...responses.map(({ position }) => position.y)) + 650
 const place = ({ x, y, width }: { x: number; y: number; width: number }) => ({ '--x': x, '--y': y, '--w': width });
 ---
 
-<BaseLayout title={title.join(' ')} bare>
+<BaseLayout title={title.join(' ')} bare trail={[{ text: 'ספרים', href: '/books/' }, { text: title[0] }]}>
   <article class="page">
     <div class="canvas" style={{ '--canvas-height': height }}>
       <CroppedPhoto photo={cover} eager />

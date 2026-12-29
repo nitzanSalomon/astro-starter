@@ -5,9 +5,11 @@ import type { CollectionEntry } from 'astro:content';
 
 interface Props {
   photo: CollectionEntry<'books'>['data']['cover'];
+  share?: number; // how much of the window's width it takes, from 0 to 1
   eager?: boolean; // true for a photo at the top of the page
 }
 
+const { share = 1 } = Astro.props;
 const { image, alt, position, crop } = Astro.props.photo;
 ---
 
@@ -27,8 +29,8 @@ const { image, alt, position, crop } = Astro.props.photo;
   <Image
     src={image}
     alt={alt}
-    widths={[800, 1600, image.width]}
-    sizes={`${Math.round(100 / crop.width)}vw`}
+    widths={[500, 800, 1600, image.width]}
+    sizes={`${Math.round((100 * share) / crop.width)}vw`}
     loading={Astro.props.eager ? 'eager' : 'lazy'}
   />
 </div>

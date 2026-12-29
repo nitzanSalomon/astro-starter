@@ -1,7 +1,8 @@
 ---
 // The responses on a question page or a book page. Each has a text, sometimes an
-// icon, and sometimes a drawn arrow. Clicking an arrow scrolls to its response.
+// icon, a picture, and a drawn arrow. Clicking an arrow scrolls to its response.
 // Goes inside an element that sets --u, "one Figma pixel" (see DiscussionLayout).
+import { Image } from 'astro:assets';
 import type { CollectionEntry } from 'astro:content';
 import BookIcon from '../assets/media/icons/book.svg';
 import TextIcon from '../assets/media/icons/text.svg';
@@ -20,11 +21,13 @@ const icons = {
 
 // In a response, **two stars** around words make them bold
 const splitBold = (text: string) => text.split('**');
+// Year ranges, which Hebrew text would otherwise flip (1420–1380)
+const splitRanges = (text: string) => text.split(/(\d+–\d+)/);
 ---
 
 <ol class="responses" aria-label="תגובות">
   {
-    responses.map(({ text, icon, position, arrow }, i) => {
+    responses.map(({ text, icon, position, arrow, photo }, i) => {
       const id = `response-${i + 1}`;
       const mark = icon && icons[icon];
       const Drawing = arrow && drawingOf(arrow.image);
@@ -40,9 +43,25 @@ const splitBold = (text: string) => text.split('**');
               <Drawing aria-hidden="true" />
             </a>
           )}
+          {photo && (
+            <Image
+              class="photo"
+              id={id}
+              src={photo.image}
+              alt={photo.alt}
+              widths={[303, 606, 909]}
+              sizes="303px"
+              style={{
+                '--x': photo.position.x,
+                '--y': photo.position.y,
+                '--w': photo.position.width,
+                '--h': photo.position.height,
+              }}
+            />
+          )}
           <div
             class="response"
-            id={id}
+            id={photo ? undefined : id /* with a picture, the arrow leads to the picture */}
             style={{
               '--x': position.x,
               '--y': position.y,
@@ -51,7 +70,12 @@ const splitBold = (text: string) => text.split('**');
             }}
           >
             {mark && <mark.Icon class="icon" role="img" aria-label={mark.label} />}
-            <p>{splitBold(text).map((part, i) => (i % 2 ? <strong>{part}</strong> : part))}</p>
+            <p>
+              {splitBold(text).map((part, i) => {
+                const content = splitRanges(part).map((piece, i) => (i % 2 ? <bdi>{piece}</bdi> : piece));
+                return i % 2 ? <strong>{content}</strong> : content;
+              })}
+            </p>
           </div>
         </li>
       );
@@ -89,6 +113,18 @@ const splitBold = (text: string) => text.split('**');
     block-size: calc(50 * var(--u));
   }
 
+  /* The picture of a response. On phones it stands above the text, in line with it */
+  .photo {
+    display: block;
+    inline-size: calc(var(--w) * var(--u));
+    max-inline-size: calc(100% - 63 * var(--u));
+    aspect-ratio: var(--w) / var(--h);
+    object-fit: cover;
+    margin-block-end: var(--space-s);
+    margin-inline-start: calc(63 * var(--u));
+    scroll-margin-block-start: 20vh;
+  }
+
   /* The arrows only make sense when everything is in its place */
   .arrow {
     display: none;
@@ -97,12 +133,18 @@ const splitBold = (text: string) => text.split('**');
   /* ---------- In the Figma composition (wide screens) ---------- */
   @media (min-width: 75rem) {
     .response,
+    .photo,
     .arrow {
       position: absolute;
       /* Figma measures x from the left, which is the inline end in Hebrew */
       inset-inline-end: calc(var(--x) * var(--u));
       inset-block-start: calc(var(--y) * var(--u));
       inline-size: calc(var(--w) * var(--u));
+    }
+
+    .photo {
+      max-inline-size: none;
+      margin: 0;
     }
 
     .responses {
@@ -124,6 +166,12 @@ const splitBold = (text: string) => text.split('**');
       display: block;
       z-index: 1;
       pointer-events: none; /* the empty area around the line stays free... */
+      transition: scale var(--duration-s) var(--ease-out);
+    }
+
+    .arrow:hover,
+    .arrow:focus-visible {
+      scale: var(--hover-grow-large);
     }
 
     .arrow :global(svg) {

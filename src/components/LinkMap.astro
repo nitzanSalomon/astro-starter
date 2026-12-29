@@ -1,0 +1,176 @@
+---
+// A map of links, with or without a title in the middle and drawn arrows to the links.
+// The texts, links and positions come from a file in src/content/maps/
+import { Image } from 'astro:assets';
+import { getEntry } from 'astro:content';
+import { drawingOf } from '../scripts/drawings';
+
+interface Props {
+  map: 'home' | 'questions'; // the name of the file
+}
+
+const { title, position, drawing, links } = (await getEntry('maps', Astro.props.map))!.data;
+const place = ({ x, y, width }: { x: number; y: number; width: number }) => ({ '--x': x, '--y': y, '--w': width });
+---
+
+<div class="page">
+  <div class="map">
+    <h1 class:list={{ 'only-read': !position }} style={position && place(position)}>{title}</h1>
+    {drawing && (
+      <Image
+        class="drawing"
+        src={drawing.image}
+        alt=""
+        loading="eager"
+        style={place({ ...drawing, width: drawing.image.width })}
+      />
+    )}
+    <ul>
+      {
+        links.map(({ text, href, position, arrow }) => {
+          const Drawing = arrow && drawingOf(arrow.image);
+          return (
+            <li>
+              <a class="question" href={href} style={place(position)}>{text}</a>
+              {/* The arrow leads to the same page. The keyboard skips it, so there is one stop per question */}
+              {arrow && Drawing && (
+                <a
+                  class="arrow"
+                  href={href}
+                  style={place({ ...arrow, width: arrow.image.width })}
+                  tabindex="-1"
+                  aria-hidden="true"
+                >
+                  <Drawing />
+                </a>
+              )}
+            </li>
+          );
+        })
+      }
+    </ul>
+  </div>
+</div>
+
+<style>
+  .map {
+    padding: var(--space-xl) var(--gutter) var(--space-3xl);
+  }
+
+  h1 {
+    font-family: var(--font-response);
+    font-size: clamp(3rem, 14vw, 5.625rem);
+    font-weight: 400;
+    line-height: 0.9;
+  }
+
+  ul {
+    display: grid;
+    gap: var(--space-l);
+    margin-block-start: var(--space-2xl);
+    padding: 0;
+    list-style: none;
+  }
+
+  .question {
+    color: inherit;
+    font-family: var(--font-question-italic);
+    font-size: clamp(2.25rem, 10vw, 5.625rem);
+    font-style: italic;
+    line-height: 0.9;
+    text-decoration: none;
+    transition: scale var(--duration-s) var(--ease-out);
+  }
+
+  /* Under the mouse, a question and its arrow grow together */
+  li:hover .question,
+  .question:focus-visible {
+    scale: var(--hover-grow);
+  }
+
+  li:hover .arrow {
+    scale: var(--hover-grow-large);
+  }
+
+  /* The drawings only make sense when everything is in its place */
+  .arrow,
+  .drawing {
+    display: none;
+  }
+
+  /* ---------- The Figma composition (wide screens) ---------- */
+  @media (min-width: 75rem) {
+    .page {
+      container-type: inline-size;
+      display: grid;
+      place-content: center;
+      min-block-size: 100svh;
+    }
+
+    /* --u is "one Figma pixel". The whole 1512 × 982 map fits inside the window */
+    .map {
+      --u: min(100cqi / 1512, 100svh / 982, 1px);
+      position: relative;
+      inline-size: calc(1512 * var(--u));
+      block-size: calc(982 * var(--u));
+      padding: 0;
+    }
+
+    ul {
+      display: contents;
+    }
+
+    h1,
+    .question,
+    .drawing,
+    .arrow {
+      display: block;
+      position: absolute;
+      /* Figma measures x from the left, which is the inline end in Hebrew */
+      inset-inline-end: calc(var(--x) * var(--u));
+      inset-block-start: calc(var(--y) * var(--u));
+      inline-size: calc(var(--w) * var(--u));
+      font-size: calc(var(--size-headline) * var(--u));
+      text-wrap: wrap;
+    }
+
+    h1 {
+      pointer-events: none; /* the arrows start on top of it */
+    }
+
+    .question {
+      z-index: 1; /* a click on the words always wins over a passing arrow */
+    }
+
+    .arrow {
+      color: inherit;
+      transition: scale var(--duration-s) var(--ease-out);
+      pointer-events: none;
+    }
+
+    .arrow :global(svg) {
+      inline-size: 100%;
+      overflow: visible;
+    }
+
+    .arrow :global(path) {
+      stroke: transparent;
+      stroke-width: var(--arrow-hit-area);
+      pointer-events: all;
+    }
+  }
+
+  /* Not on the screen, but screen readers and search engines still get a title */
+  h1.only-read {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .only-read ~ ul {
+    margin-block-start: 0;
+  }
+</style>

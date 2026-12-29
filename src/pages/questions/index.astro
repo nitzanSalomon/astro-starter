@@ -1,4 +1,9 @@
 ---
-// The questions are now the home page. This sends the old address there.
-return Astro.redirect('/');
+// ALL THE QUESTIONS (/questions/). Its texts and positions: src/content/maps/questions.md
+import BaseLayout from '@layouts/BaseLayout.astro';
+import LinkMap from '@components/LinkMap.astro';
 ---
+
+<BaseLayout title="השאלות" bare trail={[{ text: 'שאלות' }]}>
+  <LinkMap map="questions" />
+</BaseLayout>

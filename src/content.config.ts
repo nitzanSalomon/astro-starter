@@ -89,6 +89,14 @@ const responses = (image: SchemaContext['image']) =>
         // The text box. iconTop moves the icon up (-) or down from the top of the text
         position: box.extend({ iconTop: z.number().optional() }),
         arrow: arrow(image).optional(),
+        // A picture that belongs to the response
+        photo: z
+          .object({
+            image: image(),
+            alt: z.string(), // describe the picture for people who can't see it
+            position: box.extend({ height: z.number() }),
+          })
+          .optional(),
       }),
     )
     .default([]);
@@ -98,12 +106,17 @@ const discussions = defineCollection({
   loader: glob({ pattern: '**/*.md', base: './src/content/discussions' }),
   schema: ({ image }) =>
     z.object({
-      title: z.string(), // the big question
+      title: z.string(), // the big question. \n starts a new line on desktop
       question: z.string().optional(), // the questions that follow it
+      // What visitors leave at the end of an arrow. text-or-shapes: they choose between a
+      // text and a picture made of circles, rectangles, triangles and lines
+      comments: z.enum(['text', 'drawing', 'text-or-shapes']).default('text'),
       // Where the parts stand. Leave out to get the places of adam.md
       composition: z
         .object({
-          title: box.default({ x: 1149, y: 20, width: 327 }),
+          title: box
+            .extend({ align: z.enum(['left', 'right']).default('right') })
+            .default({ x: 1149, y: 20, width: 327, align: 'right' }),
           question: box.default({ x: 65, y: 33, width: 1018 }),
           text: box
             .extend({ align: z.enum(['left', 'center', 'right']).default('right') })
@@ -136,15 +149,34 @@ const books = defineCollection({
   },
 });
 
-// A map of links around a title, like the page with all the questions.
+// The items on the page with all the books. `book` links an item to its page.
+const catalog = defineCollection({
+  loader: glob({ pattern: '**/*.md', base: './src/content/catalog' }),
+  schema: ({ image }) =>
+    z.object({
+      number: z.number(), // the item's number in the exhibition, also its place on the page
+      name: z.string().optional(), // **stars** make words bold. Without a name, the number shows
+      keywords: z.string().default(''), // more words the search finds, not shown on the page
+      image: image(),
+      alt: z.string(), // describe the picture for people who can't see it
+      crop: box.extend({ height: z.number() }), // the part that shows, from 0 to 1
+      book: reference('books').optional(), // a file name in src/content/books/, without .md
+    }),
+});
+
+// A map of links, like the page with all the questions. It can have a title in the middle
+// and drawn arrows.
 const maps = defineCollection({
   loader: glob({ pattern: '**/*.md', base: './src/content/maps' }),
   schema: ({ image }) =>
     z.object({
       title: z.string(),
-      position: box,
-      links: z.array(z.object({ text: z.string(), href: z.string(), position: box, arrow: arrow(image) })),
+      position: box.optional(), // without a position, only screen readers get the title
+      drawing: arrow(image).optional(), // a drawing behind the links
+      links: z.array(
+        z.object({ text: z.string(), href: z.string(), position: box, arrow: arrow(image).optional() }),
+      ),
     }),
 });
 
-export const collections = { chapters, objects, questions, discussions, books, maps };
+export const collections = { chapters, objects, questions, discussions, books, catalog, maps };

@@ -1,0 +1,43 @@
+---
+// TEMPORARY menu, until the real navigation is designed.
+// To remove it: delete this file and its two lines in BaseLayout.astro.
+const links = [
+  { text: 'ראשי', href: '/' },
+  { text: 'שאלות', href: '/questions/' },
+  { text: 'ספרים', href: '/books/' },
+];
+
+// A single question belongs to "שאלות", and a single book to "ספרים"
+const path = Astro.url.pathname.replace('/discussions/', '/questions/');
+const isCurrent = (href: string) => (href === '/' ? path === '/' : path.startsWith(href));
+---
+
+<nav aria-label="ראשי">
+  {links.map(({ text, href }) => <a href={href} aria-current={isCurrent(href) ? 'true' : undefined}>{text}</a>)}
+</nav>
+
+<style>
+  nav {
+    position: fixed;
+    z-index: 5;
+    inset-block-end: 0;
+    inset-inline-end: 0; /* the left corner, away from the text column */
+    display: flex;
+    background: var(--color-bg);
+    font-family: var(--font-response);
+    font-size: 1.25rem;
+    line-height: 1.2;
+  }
+
+  a {
+    padding: var(--space-xs);
+    color: inherit;
+    text-decoration: none;
+  }
+
+  a:hover,
+  a[aria-current] {
+    color: inherit;
+    font-weight: 700;
+  }
+</style>

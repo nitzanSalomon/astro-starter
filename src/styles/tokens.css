@@ -64,6 +64,8 @@
   --size-question: 40; /* question_text */
   --size-discussion: 20;
   --size-response: 20; /* books_text */
+  --size-drawing: 303; /* the widest a visitor's drawing can be */
+  --size-drawing-line: 4; /* as thick as the drawn arrows */
 
   /* Spacing scale */
   --space-3xs: 0.25rem;
@@ -95,10 +97,20 @@
 
   --arrow-hit-area: 24px; /* how close to a drawn arrow a click still counts */
 
+  /* Side bar */
+  --side-bar-size: 5rem; /* 80px */
+  --side-bar-strip: 0.5rem; /* the part that always shows at the edge */
+  --side-bar-reach: 1.5rem; /* how far from the strip the mouse already opens it */
+  --side-bar-start: 1.25rem; /* above the first word */
+  --side-bar-gap: 1.75rem; /* between the words and the arrows */
+  --side-bar-text: 1.25rem; /* 20px */
+
   /* Motion */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --duration-s: 150ms;
   --duration-m: 400ms;
+  --hover-grow: 1.08; /* how much a word or an icon grows under the mouse */
+  --hover-grow-large: 1.02; /* the same for large things: arrows, photos */
   --ease-drift: cubic-bezier(0.25, 0.6, 0.3, 1); /* soft, with a long tail */
   --duration-drift: 1.8s; /* how long the text keeps gliding after you stop scrolling */
 

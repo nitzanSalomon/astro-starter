@@ -1,0 +1,129 @@
+---
+// The side bar: the way to the current page (ראשי ← שאלות ← מהו הווה).
+// It waits at the right edge of the window, with only a thin strip showing, and
+// slides in when the mouse reaches the edge, on a tap, or when the keyboard gets to its links.
+import NextIcon from '../assets/media/icons/next.svg';
+
+interface Props {
+  trail: { text: string; href?: string }[]; // the last one is the current page, without href
+}
+
+const items = [{ text: 'ראשי', href: '/' }, ...Astro.props.trail];
+---
+
+<nav class="side-bar" aria-label="הדרך לעמוד הזה">
+  <ol>
+    {
+      items.map(({ text, href }, i) => (
+        <li>
+          {i > 0 && <NextIcon aria-hidden="true" />}
+          {href ? <a href={href}>{text}</a> : <span aria-current="page">{text}</span>}
+        </li>
+      ))
+    }
+  </ol>
+</nav>
+
+<style>
+  .side-bar {
+    position: fixed;
+    z-index: 10;
+    inset-block: 0;
+    inset-inline-start: 0; /* the right side in Hebrew */
+    inline-size: var(--side-bar-size);
+    background: var(--color-text);
+    color: var(--color-bg);
+    font-family: var(--font-response);
+    font-size: var(--side-bar-text);
+    font-weight: 700;
+    line-height: 1.2;
+    cursor: default;
+    /* Moved out of the window, except for the strip. `translate` has no logical
+       version, so --out says which way is "out": right here, left on LTR pages. */
+    --out: 1;
+    translate: calc(var(--out) * (100% - var(--side-bar-strip)));
+    transition: translate var(--duration-m) var(--ease-out);
+  }
+
+  .side-bar:dir(ltr) {
+    --out: -1;
+  }
+
+  /* An invisible area beside the strip, so the mouse doesn't have to hit it exactly */
+  .side-bar::before {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 100%;
+    inline-size: var(--side-bar-reach);
+  }
+
+  .side-bar:focus-within,
+  .side-bar.is-open {
+    translate: 0;
+  }
+
+  @media (hover: hover) {
+    .side-bar:hover {
+      translate: 0;
+    }
+  }
+
+  /* A visitor in the middle of drawing an arrow doesn't want the bar */
+  :global(html.is-drawing) .side-bar {
+    pointer-events: none;
+  }
+
+  ol,
+  li {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--side-bar-gap);
+  }
+
+  ol {
+    block-size: 100%;
+    margin: 0;
+    padding: var(--side-bar-start) 0;
+    overflow-y: auto; /* a long trail in a low window */
+    scrollbar-width: none;
+    list-style: none;
+  }
+
+  li > * {
+    flex: none;
+  }
+
+  /* The words stand on their side and read from top to bottom */
+  a,
+  span {
+    writing-mode: vertical-rl;
+    rotate: 180deg;
+    color: inherit;
+    white-space: nowrap;
+    text-decoration: none;
+    transition: scale var(--duration-s) var(--ease-out);
+  }
+
+  a:hover,
+  a:focus-visible {
+    scale: var(--hover-grow);
+  }
+</style>
+
+<script>
+  // Touch screens have no hover: the first tap opens the bar, a tap outside closes it
+  const bar = document.querySelector<HTMLElement>('.side-bar')!;
+  const hasHover = window.matchMedia('(hover: hover)');
+
+  bar.addEventListener('click', (event) => {
+    if (hasHover.matches || bar.classList.contains('is-open')) return;
+    event.preventDefault();
+    bar.classList.add('is-open');
+  });
+
+  document.addEventListener('pointerdown', (event) => {
+    if (!bar.contains(event.target as Node)) bar.classList.remove('is-open');
+  });
+</script>

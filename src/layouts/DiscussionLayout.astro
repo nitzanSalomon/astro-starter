@@ -12,17 +12,19 @@ interface Props {
   discussion: CollectionEntry<'discussions'>;
 }
 
-const { title, question, composition, responses } = Astro.props.discussion.data;
+const { title, question, comments, composition, responses } = Astro.props.discussion.data;
 // The page's height before ArrowDrawing measures it exactly
 const height = Math.max(0, ...responses.map(({ position }) => position.y)) + 650;
 const place = ({ x, y, width }: { x: number; y: number; width: number }) => ({ '--x': x, '--y': y, '--w': width });
-
+const pageTitle = title.replace('\n', ' ');
+// The side bar shows the question without its marks: מהו הווה
+const trail = [{ text: 'שאלות', href: '/questions/' }, { text: pageTitle.replace(/["?]/g, '') }];
 ---
 
-<BaseLayout title={title} description={question ?? title} bare>
+<BaseLayout title={pageTitle} description={question ?? pageTitle} bare trail={trail}>
   <article class="page">
     <div class="canvas" style={{ '--canvas-height': height }}>
-      <h1 style={place(composition.title)}>{title}</h1>
+      <h1 class={composition.title.align} style={place(composition.title)}>{title}</h1>
       {question && <p class="question" style={place(composition.question)}>{question}</p>}
 
       <div class:list={['text', composition.text.align]} style={place(composition.text)}><slot /></div>
@@ -30,7 +32,7 @@ const place = ({ x, y, width }: { x: number; y: number; width: number }) => ({ '
       <Responses responses={responses} />
 
       <!-- The visitor's own arrows and comments -->
-      <ArrowDrawing id={Astro.props.discussion.id} />
+      <ArrowDrawing id={Astro.props.discussion.id} comments={comments} />
     </div>
   </article>
 </BaseLayout>
@@ -112,7 +114,7 @@ const place = ({ x, y, width }: { x: number; y: number; width: number }) => ({ '
     }
 
     h1 {
-      white-space: nowrap;
+      white-space: pre; /* new lines only where the content file has them */
     }
 
     /* The text isn't absolute like the rest, so a long text makes the page longer */

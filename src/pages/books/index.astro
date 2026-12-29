@@ -1,68 +1,215 @@
 ---
-// ALL THE BOOKS (/books/). A new file in src/content/books/ appears here by itself.
-// This page has no Figma design yet, so it is only a simple list.
+// ALL THE BOOKS (/books/). A new file in src/content/catalog/ appears here by itself.
 import { getCollection } from 'astro:content';
 import BaseLayout from '@layouts/BaseLayout.astro';
 import CroppedPhoto from '@components/CroppedPhoto.astro';
 
-const books = (await getCollection('books')).sort((a, b) => a.data.order - b.data.order);
+const items = (await getCollection('catalog')).map(({ data }) => data).sort((a, b) => a.number - b.number);
+
+// The size of a picture in Figma
+const frame = { x: 0, y: 0, width: 326, height: 234 };
+
+// In a name, **two stars** around words make them bold
+const splitBold = (text: string) => text.split('**');
 ---
 
-<BaseLayout title="הספרים" bare>
+<BaseLayout title="הקולות בתערוכה" bare trail={[{ text: 'ספרים' }]}>
   <div class="page">
-    <h1>הספרים</h1>
-    <ul>
-      {
-        books.map((book) => (
-          <li>
-            <a href={`/books/${book.id}/`}>
-              <CroppedPhoto photo={book.data.cover} />
-              <span>{book.data.title.join(' ')}</span>
-            </a>
-          </li>
-        ))
-      }
-    </ul>
+    <div class="canvas">
+      <header>
+        <h1>הקולות בתערוכה</h1>
+        <search>
+          <input type="search" placeholder="חפשו שם של ספר או הוגה" aria-label="חיפוש ספר או הוגה" autocomplete="off" />
+        </search>
+      </header>
+
+      <ul>
+        {
+          items.map(({ number, name, keywords, image, alt, crop, book }) => {
+            // An item without a page of its own isn't a link
+            const Card = book ? 'a' : 'div';
+            return (
+              <li data-words={`${number} ${name ?? ''} ${keywords}`}>
+                <Card class="card" href={book && `/books/${book.id}/`}>
+                  <CroppedPhoto photo={{ image, alt, crop, position: frame }} share={0.25} eager={number < 9} />
+                  <span>
+                    {name ? splitBold(name).map((part, i) => (i % 2 ? <strong>{part}</strong> : part)) : number}
+                  </span>
+                </Card>
+              </li>
+            );
+          })
+        }
+      </ul>
+      <p class="nothing" role="status"></p>
+    </div>
   </div>
 </BaseLayout>
 
 <style>
   .page {
+    container-type: inline-size;
     max-inline-size: var(--question-page-max);
     margin-inline: auto;
-    padding: var(--space-xl) var(--gutter) var(--space-3xl);
+  }
+
+  /* --u is "one Figma pixel", as in DiscussionLayout */
+  .canvas {
+    --u: 0.0625rem;
+    padding: var(--space-m) var(--gutter) var(--space-3xl);
+    font-family: var(--font-response);
+    font-size: calc(var(--size-response) * var(--u));
+    line-height: 1.2;
   }
 
   h1 {
-    margin-block-end: var(--space-xl);
-    font-family: var(--font-response);
-    font-size: clamp(3rem, 6vw, 5.625rem);
+    font-family: var(--font-question-italic);
+    font-size: min(var(--size-headline) * var(--u), 13cqi);
+    font-style: italic;
     font-weight: 400;
     line-height: 0.9;
+    white-space: nowrap;
   }
 
+  /* ---------- The search ---------- */
+  search {
+    display: block;
+    position: relative;
+    block-size: calc(44 * var(--u));
+    margin: var(--space-l) var(--space-xs) var(--space-xl);
+  }
+
+  /* The four ruled lines, which run on past the corners */
+  search::before,
+  search::after {
+    content: '';
+    position: absolute;
+    border: 0 solid var(--color-text);
+    pointer-events: none;
+  }
+
+  search::before {
+    inset-block: 0;
+    inset-inline: calc(-1 * var(--space-xs));
+    border-block-width: calc(2 * var(--u));
+  }
+
+  search::after {
+    inset-block: calc(-7 * var(--u));
+    inset-inline: 0;
+    border-inline-width: calc(2 * var(--u));
+  }
+
+  input {
+    inline-size: 100%;
+    block-size: 100%;
+    padding: 0 calc(12 * var(--u));
+    border: 0;
+    outline: 0; /* the ruled frame already shows where you are typing */
+    background: none;
+    color: inherit;
+    font: inherit;
+    appearance: none;
+  }
+
+  input::placeholder {
+    color: inherit;
+    opacity: 1;
+  }
+
+  input:focus::placeholder {
+    color: var(--color-text-quiet);
+  }
+
+  /* The search needs JavaScript */
+  @media (scripting: none) {
+    search {
+      display: none;
+    }
+  }
+
+  /* ---------- The books ---------- */
   ul {
     display: grid;
-    gap: var(--space-2xl);
+    grid-template-columns: repeat(auto-fill, minmax(min(9.5rem, 100%), 1fr));
+    gap: var(--space-m) var(--space-s);
+    margin: 0;
     padding: 0;
     list-style: none;
   }
 
-  a {
+  .card {
     display: grid;
-    gap: var(--space-s);
+    gap: calc(10 * var(--u));
     color: inherit;
-    font-family: var(--font-question-italic);
-    font-size: clamp(1.75rem, 3vw, 2.5rem);
-    font-style: italic;
-    line-height: 1.2;
     text-decoration: none;
+    transition: scale var(--duration-s) var(--ease-out);
   }
 
-  a:hover span,
-  a:focus-visible span {
-    text-decoration: underline;
-    text-decoration-thickness: 2px;
-    text-underline-offset: 0.2em;
+  a.card:hover,
+  a.card:focus-visible {
+    color: inherit;
+    scale: var(--hover-grow-large);
+  }
+
+  .nothing:empty {
+    display: none;
+  }
+
+  /* ---------- The Figma composition (wide screens) ---------- */
+  @media (min-width: 75rem) {
+    .canvas {
+      --u: calc(100cqi / 1512);
+      padding-block-start: calc(18 * var(--u));
+      padding-inline: calc(37 * var(--u)) calc(36 * var(--u));
+    }
+
+    header {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      margin-block-end: calc(34 * var(--u));
+    }
+
+    search {
+      inline-size: calc(738 * var(--u));
+      margin: 0;
+      margin-inline-end: calc(119 * var(--u));
+      margin-block-end: calc(6 * var(--u));
+    }
+
+    search::before {
+      inset-inline: calc(-48 * var(--u)) calc(-56 * var(--u));
+    }
+
+    ul {
+      grid-template-columns: repeat(4, calc(326 * var(--u)));
+      gap: calc(17 * var(--u)) calc(45 * var(--u));
+    }
   }
 </style>
+
+<script>
+  // Hides the books that don't match the search, while the visitor types
+  const input = document.querySelector<HTMLInputElement>('search input')!;
+  const items = [...document.querySelectorAll<HTMLElement>('li[data-words]')];
+  const nothing = document.querySelector('.nothing')!;
+
+  /** Without vowel marks, quotes and stars, so that רמבם also finds רמב"ם */
+  const simple = (text: string) =>
+    text
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f\u0591-\u05c7"'״׳*]/g, '')
+      .toLowerCase();
+
+  const words = items.map((item) => simple(item.dataset.words!));
+
+  function search() {
+    const wanted = simple(input.value).split(/\s+/).filter(Boolean);
+    items.forEach((item, i) => (item.hidden = !wanted.every((word) => words[i].includes(word))));
+    nothing.textContent = items.every((item) => item.hidden) ? 'לא נמצאו ספרים מתאימים' : '';
+  }
+
+  input.addEventListener('input', search);
+  search(); // the browser may bring back an earlier search
+</script>

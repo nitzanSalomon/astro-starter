@@ -103,8 +103,9 @@ content:
     view:
       fields: [title]
     fields:
-      - { name: title, label: השאלה הגדולה, type: string, required: true }
+      - { name: title, label: השאלה הגדולה, type: text, required: true }
       - { name: question, label: שאלות המשך, type: text }
+      - { name: comments, label: סוג התגובות של המבקרים, type: select, default: text, options: { values: [text, drawing, text-or-shapes] } }
       - name: composition
         label: מיקומים (מפיגמה)
         type: object
@@ -116,6 +117,7 @@ content:
               - { name: x, type: number }
               - { name: y, type: number }
               - { name: width, type: number }
+              - { name: align, type: select, options: { values: [left, right] } }
           - name: question
             label: שאלות המשך
             type: object
@@ -153,6 +155,20 @@ content:
               - { name: image, label: ציור, type: image }
               - { name: x, type: number }
               - { name: y, type: number }
+          - name: photo
+            label: תמונה
+            type: object
+            fields:
+              - { name: image, label: תמונה, type: image }
+              - { name: alt, label: תיאור התמונה, type: string }
+              - name: position
+                label: מיקום
+                type: object
+                fields:
+                  - { name: x, type: number }
+                  - { name: y, type: number }
+                  - { name: width, type: number }
+                  - { name: height, type: number }
       - { name: body, label: טקסט התערוכה, type: rich-text }
 
   - name: books
@@ -249,7 +265,43 @@ content:
               - { name: image, label: ציור, type: image }
               - { name: x, type: number }
               - { name: y, type: number }
+          - name: photo
+            label: תמונה
+            type: object
+            fields:
+              - { name: image, label: תמונה, type: image }
+              - { name: alt, label: תיאור התמונה, type: string }
+              - name: position
+                label: מיקום
+                type: object
+                fields:
+                  - { name: x, type: number }
+                  - { name: y, type: number }
+                  - { name: width, type: number }
+                  - { name: height, type: number }
       - { name: body, label: טקסט התערוכה, type: rich-text }
+
+  - name: catalog
+    label: עמוד הספרים
+    type: collection
+    path: src/content/catalog
+    view:
+      fields: [number, name]
+    fields:
+      - { name: number, label: מספר הפריט, type: number, required: true }
+      - { name: name, label: "שם (**מודגש**)", type: string }
+      - { name: keywords, label: מילים נוספות לחיפוש, type: string }
+      - { name: image, label: תמונה, type: image, required: true }
+      - { name: alt, label: תיאור התמונה, type: string, required: true }
+      - name: crop
+        label: חיתוך (0 עד 1)
+        type: object
+        fields:
+          - { name: x, type: number, required: true }
+          - { name: y, type: number, required: true }
+          - { name: width, type: number, required: true }
+          - { name: height, type: number, required: true }
+      - { name: book, label: שם הקובץ של עמוד הספר, type: string }
 
   - name: maps
     label: מפת השאלות
@@ -260,12 +312,19 @@ content:
     fields:
       - { name: title, label: כותרת, type: string, required: true }
       - name: position
-        label: מיקום הכותרת
+        label: מיקום הכותרת (ריק = לא מופיעה)
         type: object
         fields:
-          - { name: x, type: number, required: true }
-          - { name: y, type: number, required: true }
-          - { name: width, type: number, required: true }
+          - { name: x, type: number }
+          - { name: y, type: number }
+          - { name: width, type: number }
+      - name: drawing
+        label: ציור מאחורי הקישורים
+        type: object
+        fields:
+          - { name: image, label: ציור, type: image }
+          - { name: x, type: number }
+          - { name: y, type: number }
       - name: links
         label: שאלות
         type: object
@@ -284,6 +343,6 @@ content:
             label: חץ
             type: object
             fields:
-              - { name: image, label: ציור, type: image, required: true }
-              - { name: x, type: number, required: true }
-              - { name: y, type: number, required: true }
+              - { name: image, label: ציור, type: image }
+              - { name: x, type: number }
+              - { name: y, type: number }
